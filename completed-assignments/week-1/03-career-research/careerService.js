@@ -143,9 +143,10 @@ export function createCareerAnalyzer(getAgent) {
   return async function analyzeCareer(profile) {
     const agent = getAgent();
     const prompt = buildCareerPrompt(profile);
-    const result = await agent.invoke({
-      messages: [{ role: "user", content: prompt }],
-    });
+    const result = await agent.invoke(
+      { messages: [{ role: "user", content: prompt }] },
+      { recursionLimit: 12 }
+    );
     const text = extractFinalAgentText(result);
     if (!text) {
       throw new Error("Empty response from career agent");

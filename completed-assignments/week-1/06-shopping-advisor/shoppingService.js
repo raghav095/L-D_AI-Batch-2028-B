@@ -43,9 +43,10 @@ export function logAgentToolCalls(messages = []) {
 export function createShoppingAdvisor(getAgent) {
   return async function adviseShopping({ prompt }) {
     const agent = getAgent();
-    const result = await agent.invoke({
-      messages: [{ role: "user", content: prompt }],
-    });
+    const result = await agent.invoke(
+      { messages: [{ role: "user", content: prompt }] },
+      { recursionLimit: 12 }
+    );
     logAgentToolCalls(result?.messages);
     const text = extractMessageText(result?.messages?.at(-1));
     if (!text) {

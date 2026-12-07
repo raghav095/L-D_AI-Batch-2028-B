@@ -30,9 +30,10 @@ export function extractMessageText(message) {
 export function createHelpdeskRunner(getAgent) {
   return async function answerHelpdeskQuestion({ prompt }) {
     const agent = getAgent();
-    const result = await agent.invoke({
-      messages: [{ role: "user", content: prompt }],
-    });
+    const result = await agent.invoke(
+      { messages: [{ role: "user", content: prompt }] },
+      { recursionLimit: 12 }
+    );
 
     const text = extractMessageText(result?.messages?.at(-1));
     if (!text) {

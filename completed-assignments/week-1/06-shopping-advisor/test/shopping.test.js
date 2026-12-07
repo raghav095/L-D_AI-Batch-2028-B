@@ -83,6 +83,16 @@ test("checkStock and calculateBundleCost enforce stock and budget rules", () => 
   assert.equal(bundle.withinBudget, true);
   assert.equal(bundle.remainingBudget, 0);
   assert.equal(bundle.allItemsInStock, true);
+
+  const duplicateOverStock = calculateBundleCost({
+    items: [
+      { productName: "Logitech Mouse", quantity: 12 },
+      { productName: "Logitech Mouse", quantity: 12 },
+    ],
+  });
+  assert.equal(duplicateOverStock.valid, true);
+  assert.equal(duplicateOverStock.allItemsInStock, false);
+  assert.equal(duplicateOverStock.insufficientStockItems[0].requested, 24);
 });
 
 test("LangChain shopping tools validate Zod schemas", async () => {

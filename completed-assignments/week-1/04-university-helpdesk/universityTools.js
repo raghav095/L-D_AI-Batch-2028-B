@@ -49,9 +49,12 @@ export function lookupUniversityInformation(topic) {
     };
   }
 
-  // Fallback: match when query contains a known topic keyword (e.g., "library hours").
+  // Fallback: match when query contains a known topic keyword (e.g., "library hours"),
+  // requiring >= 4 chars before reverse-substring matching to avoid false positives like "a".
   const keywordMatch = universityInformation.find(
-    (entry) => canonical.includes(entry.topic) || entry.topic.includes(canonical)
+    (entry) =>
+      canonical.includes(entry.topic) ||
+      (canonical.length >= 4 && entry.topic.includes(canonical))
   );
   if (keywordMatch) {
     return {

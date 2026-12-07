@@ -124,10 +124,8 @@ export function calculateBundleCost({ items, budget }) {
     return { valid: false, message: "items must be a non-empty array." };
   }
 
-  const lineItems = [];
+  const aggregatedById = new Map();
   const missingProducts = [];
-  const outOfStockOrInsufficient = [];
-  let totalCost = 0;
 
   for (const item of items) {
     const matches = findProductMatches(item.productName);
@@ -136,25 +134,12 @@ export function calculateBundleCost({ items, budget }) {
       continue;
     }
     const product = matches[0];
-    const subtotal = product.price * item.quantity;
-    totalCost += subtotal;
-
-    if (product.stock < item.quantity) {
-      outOfStockOrInsufficient.push({
-        name: product.name,
-        requested: item.quantity,
-        available: product.stock,
-      });
+    const existing = aggregatedById.get(product.id);
+    if (existing) {
+      existing.quantity += item.quantity;
+    } else {
+      aggregatedById.set(product.id, { product, quantity: item.quantity });
     }
-
-    lineItems.push({
-      name: product.name,
-      unitPrice: product.price,
-      quantity: item.quantity,
-      subtotal,
-      availableStock: product.stock,
-      inStockForQuantity: product.stock >= item.quantity,
-    });
   }
 
   if (missingProducts.length > 0) {
@@ -164,6 +149,32 @@ export function calculateBundleCost({ items, budget }) {
       missingProducts,
       message: `Could not uniquely resolve products: ${missingProducts.join(", ")}.`,
     };
+  }
+
+  const lineItems = [];
+  const outOfStockOrInsufficient = [];
+  let totalCost = 0;
+
+  for (const { product, quantity } of aggregatedById.values()) {
+    const subtotal = product.price * quantity;
+    totalCost += subtotal;
+
+    if (product.stock < quantity) {
+      outOfStockOrInsufficient.push({
+        name: product.name,
+        requested: quantity,
+        available: product.stock,
+      });
+    }
+
+    lineItems.push({
+      name: product.name,
+      unitPrice: product.price,
+      quantity,
+      subtotal,
+      availableStock: product.stock,
+      inStockForQuantity: product.stock >= quantity,
+    });
   }
 
   const result = {

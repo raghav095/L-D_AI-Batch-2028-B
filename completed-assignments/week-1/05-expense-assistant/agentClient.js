@@ -81,9 +81,10 @@ export function createExpenseAgentService() {
     return mutationAuthContext.run(
       { allowExpenseMutation: allowExpenseMutation === true },
       () =>
-        agent.invoke({
-          messages: [{ role: "user", content: prompt }],
-        })
+        agent.invoke(
+          { messages: [{ role: "user", content: prompt }] },
+          { recursionLimit: 12 }
+        )
     );
   }
 

@@ -31,6 +31,9 @@ test("lookupUniversityInformation handles exact, normalized, alias, and unknown 
 
   const unknown = lookupUniversityInformation("hostel wifi password");
   assert.equal(unknown.found, false);
+
+  const shortUnknown = lookupUniversityInformation("a");
+  assert.equal(shortUnknown.found, false);
 });
 
 test("getUniversityInformationTool validates Zod schema and executes lookup", async () => {
