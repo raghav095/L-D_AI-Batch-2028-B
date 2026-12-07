@@ -1,4 +1,6 @@
 import "dotenv/config";
+import fs from "node:fs";
+import path from "node:path";
 import { ChatGoogle } from "@langchain/google";
 import { TavilySearch } from "@langchain/tavily";
 import { createAgent } from "langchain";
@@ -8,6 +10,39 @@ let cachedAgent = null;
 
 export function getModelName() {
   return process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+}
+
+function createGoogleChatModel() {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (apiKey) {
+    return new ChatGoogle({
+      model: getModelName(),
+      apiKey,
+      temperature: 0.2,
+      maxOutputTokens: 2048,
+    });
+  }
+
+  const credPath = process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim();
+  if (credPath) {
+    const resolvedPath = path.resolve(credPath);
+    if (!fs.existsSync(resolvedPath)) {
+      throw new Error(`GOOGLE_APPLICATION_CREDENTIALS file not found at ${resolvedPath}`);
+    }
+    const credentials = JSON.parse(fs.readFileSync(resolvedPath, "utf8"));
+    return new ChatGoogle({
+      model: getModelName(),
+      vertexai: true,
+      location: process.env.GOOGLE_CLOUD_LOCATION?.trim() || "us-central1",
+      credentials,
+      temperature: 0.2,
+      maxOutputTokens: 2048,
+    });
+  }
+
+  throw new Error(
+    "Missing credentials: set GEMINI_API_KEY or GOOGLE_APPLICATION_CREDENTIALS in environment"
+  );
 }
 
 export const SHOPPING_SYSTEM_PROMPT = `
@@ -33,20 +68,11 @@ export function getShoppingAgent() {
     return cachedAgent;
   }
 
-  if (!process.env.GEMINI_API_KEY?.trim()) {
-    throw new Error("Missing GEMINI_API_KEY in environment");
-  }
   if (!process.env.TAVILY_API_KEY?.trim()) {
     throw new Error("Missing TAVILY_API_KEY in environment");
   }
 
-  const llm = new ChatGoogle({
-    model: getModelName(),
-    apiKey: process.env.GEMINI_API_KEY.trim(),
-    temperature: 0.2,
-    maxOutputTokens: 2048,
-  });
-
+  const llm = createGoogleChatModel();
   const searchTool = new TavilySearch({
     maxResults: 5,
     topic: "general",
